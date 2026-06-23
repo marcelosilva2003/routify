@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Routify — organize seu dia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-desk:#14181b;
+    --bg-desk-2:#1b2024;
+    --paper:#f6f4ee;
+    --paper-dim:#ece8dd;
+    --ink:#1c2024;
+    --ink-soft:#646a70;
+    --grid-line:#d8d3c5;
+    --accent-resumo:#6b6f76;
+    --accent-estudo:#d8932f;
+    --accent-agenda:#3f968a;
+    --accent-treino:#d9613f;
+    --accent-agua:#3f7fc1;
+    --alert:#c23b32;
+    --success:#3f8f5f;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg-desk);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;}
+  button{font-family:inherit;}
+  .hidden{display:none !important;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  /* ---------- Auth screen ---------- */
+  .auth-screen{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:2rem 1.25rem;
+  }
+  .auth-card{
+    position:relative;overflow:hidden;
+    width:100%;max-width:380px;
+    background:var(--paper);
+    border-radius:var(--radius);
+    padding:2.25rem 2rem 1.75rem;
+    box-shadow:0 24px 60px rgba(0,0,0,.4);
+  }
+  .auth-card .tape{
+    position:absolute;top:0;left:0;right:0;height:6px;
+    background:linear-gradient(90deg,var(--accent-estudo) 0 25%,var(--accent-agenda) 25% 50%,var(--accent-treino) 50% 75%,var(--accent-agua) 75% 100%);
+  }
+  .brand{display:flex;align-items:baseline;gap:.5rem;margin-bottom:.15rem;}
+  .brand h1{font-size:1.7rem;letter-spacing:-.02em;}
+  .tagline{color:var(--ink-soft);font-size:.88rem;margin-bottom:1.6rem;}
+  .auth-tabs{display:flex;gap:1.25rem;border-bottom:1px solid var(--grid-line);margin-bottom:1.4rem;}
+  .auth-tabs button{
+    all:unset;cursor:pointer;padding-bottom:.6rem;font-weight:600;font-size:.92rem;
+    color:var(--ink-soft);border-bottom:2px solid transparent;
+  }
+  .auth-tabs button.active{color:var(--ink);border-bottom-color:var(--ink);}
+  .field{margin-bottom:1.1rem;}
+  .field label{
+    display:block;font-size:.7rem;font-weight:600;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-soft);margin-bottom:.35rem;
+  }
+  .field input{
+    width:100%;border:none;border-bottom:1px solid var(--grid-line);
+    background:transparent;padding:.45rem .1rem;font-size:1rem;color:var(--ink);outline:none;
+  }
+  .field input:focus{border-bottom-color:var(--ink);}
+  .btn-primary{
+    width:100%;background:var(--ink);color:var(--paper);border:none;
+    padding:.8rem;border-radius:8px;font-family:'Space Grotesk',sans-serif;
+    font-weight:600;font-size:.95rem;cursor:pointer;margin-top:.35rem;
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  .btn-primary:hover{opacity:.88;}
+  .btn-primary:active{transform:scale(.98);}
+  .form-msg{min-height:1.2rem;font-size:.85rem;margin-top:.7rem;}
+  .form-msg.error{color:var(--alert);}
+  .form-msg.success{color:var(--success);}
+  .form-msg.warn{color:var(--accent-estudo);}
+  .hint{font-size:.78rem;color:var(--ink-soft);margin-top:1rem;}
+
+
+  /* ---------- App shell ---------- */
+  .app-shell{display:flex;flex-direction:column;min-height:100vh;}
+  .topbar{
+    background:var(--bg-desk);color:var(--paper);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:.85rem 1.5rem;
+  }
+  .topbar .left{display:flex;align-items:center;gap:.9rem;}
+  .topbar .left h1{font-size:1.15rem;}
+  .topbar .greet{color:#b9bdc1;font-size:.85rem;}
+  .topbar .right{display:flex;align-items:center;gap:1rem;}
+  .clock{font-size:.85rem;color:#c9cdd1;}
+  .btn-ghost{
+    all:unset;cursor:pointer;border:1px solid #3a4046;color:var(--paper);
+    padding:.4rem .85rem;border-radius:7px;font-size:.82rem;
+  }
+  .btn-ghost:hover{background:#222931;}
+  .stripe{height:4px;background:linear-gradient(90deg,var(--accent-estudo) 0 25%,var(--accent-agenda) 25% 50%,var(--accent-treino) 50% 75%,var(--accent-agua) 75% 100%);}
+
+  .layout{display:flex;flex:1;min-height:0;}
+  .sidenav{
+    width:208px;background:var(--bg-desk-2);display:flex;flex-direction:column;
+    padding:1rem 0;gap:.15rem;flex-shrink:0;
+  }
+  .nav-btn{
+    all:unset;cursor:pointer;display:flex;align-items:center;gap:.65rem;
+    padding:.7rem 1.1rem;color:#9ba1a7;font-size:.92rem;font-weight:500;
+    border-left:3px solid transparent;
+  }
+  .nav-btn:hover{background:rgba(255,255,255,.04);color:#d3d6d9;}
+  .nav-btn.active{color:var(--paper);background:rgba(255,255,255,.06);}
+  .badge{
+    width:26px;height:26px;border-radius:50%;flex-shrink:0;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;
+    font-family:'Space Grotesk',sans-serif;
+  }
+
+
+  .main-panel{
+    flex:1;background:var(--paper);margin:1rem;border-radius:var(--radius);
+    padding:1.6rem 2rem 2rem;overflow:auto;min-width:0;
+  }
+  .view{max-width:980px;}
+  .view-head{display:flex;align-items:center;gap:.7rem;margin-bottom:1.3rem;}
+  .view-head h2{font-size:1.35rem;}
+  .view-sub{color:var(--ink-soft);font-size:.88rem;margin:-.6rem 0 1.3rem 2.4rem;}
+
+  .banner{
+    border-radius:8px;padding:.7rem 1rem;font-size:.88rem;margin-bottom:1.1rem;
+    border:1px solid transparent;
+  }
+  .banner.alert{background:#fbeceb;border-color:#eecbc8;color:var(--alert);}
+  .banner.success{background:#e9f5ee;border-color:#cbe7d6;color:var(--success);}
+  .banner.warn{background:#fbf2e1;border-color:#f0ddb4;color:#9a6b1c;}
+
+  .day-tabs{display:flex;gap:.4rem;margin-bottom:1.1rem;flex-wrap:wrap;}
+  .day-tabs button{
+    all:unset;cursor:pointer;padding:.4rem .85rem;border-radius:999px;
+    font-size:.82rem;font-weight:600;color:var(--ink-soft);border:1px solid var(--grid-line);
+  }
+  .day-tabs button.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+
+  .legend{display:flex;gap:1.1rem;margin-bottom:1rem;flex-wrap:wrap;}
+  .legend span{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--ink-soft);}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+
+  .water-mini{
+    display:flex;align-items:center;gap:.5rem;background:var(--paper-dim);
+    border-radius:999px;padding:.35rem .9rem;font-size:.8rem;color:var(--ink-soft);
+    margin-left:auto;
+  }
+
+  /* timeline */
+  .timeline-wrap{display:flex;}
+  .hour-labels{position:relative;width:54px;height:760px;flex-shrink:0;}
+  .hour-labels div{position:absolute;left:0;font-size:.7rem;color:var(--ink-soft);transform:translateY(-50%);font-family:'JetBrains Mono',monospace;}
+  .timeline-track{position:relative;flex:1;height:760px;border-left:1px solid var(--grid-line);}
+  .hour-line{position:absolute;left:0;right:0;border-top:1px solid var(--grid-line);}
+  .now-line{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--alert);z-index:5;}
+  .now-line::before{content:"";position:absolute;left:-5px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--alert);}
+  .tl-block{
+    position:absolute;border-radius:6px;padding:.3rem .55rem;color:#fff;
+    font-size:.74rem;font-weight:600;overflow:hidden;box-sizing:border-box;
+    box-shadow:0 2px 6px rgba(0,0,0,.18);line-height:1.25;
+  }
+  .tl-block.conflict{outline:2px dashed var(--alert);outline-offset:-2px;}
+  .tl-block small{display:block;font-weight:400;opacity:.85;font-size:.68rem;}
+  .empty-day{position:absolute;top:1rem;left:1rem;color:var(--ink-soft);font-size:.85rem;}
+
+  /* forms / lists for módulos */
+  .item-form{
+    display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:.85rem;
+    align-items:end;margin-bottom:1.5rem;padding:1.1rem;background:var(--paper-dim);
+    border-radius:10px;
+  }
+  .item-form .field{margin:0;}
+  .item-form .field input,.item-form .field select{
+    width:100%;border:none;border-bottom:1px solid #cfc9b9;background:transparent;
+    padding:.4rem .1rem;font-size:.92rem;color:var(--ink);outline:none;
+  }
+  .item-form .field input:focus,.item-form .field select:focus{border-bottom-color:var(--ink);}
+  .add-btn{
+    border:none;border-radius:8px;color:#fff;font-weight:600;font-size:.85rem;
+    padding:.55rem 1rem;cursor:pointer;white-space:nowrap;
+  }
+  .form-msg2{grid-column:1 / -1;font-size:.83rem;min-height:1rem;}
+  .form-msg2.error{color:var(--alert);}
+  .form-msg2.success{color:var(--success);}
+  .form-msg2.warn{color:#9a6b1c;}
+
+  .item-list{display:flex;flex-direction:column;gap:.55rem;}
+  .item-row{
+    display:flex;align-items:center;gap:.85rem;padding:.65rem .9rem;
+    border:1px solid var(--grid-line);border-radius:8px;
+  }
+  .item-row .tag{
+    font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:600;
+    padding:.2rem .5rem;border-radius:4px;flex-shrink:0;
+  }
+  .item-row .title{font-weight:600;font-size:.92rem;}
+  .item-row .conflict-flag{color:var(--alert);font-size:.76rem;margin-left:.3rem;}
+  .item-row .del{
+    all:unset;cursor:pointer;margin-left:auto;color:var(--ink-soft);font-size:1.1rem;
+    padding:.1rem .4rem;border-radius:5px;
+  }
+  .item-row .del:hover{color:var(--alert);background:#fbeceb;}
+  .empty-state{color:var(--ink-soft);font-size:.88rem;padding:1rem 0;}
+
+  /* água */
+  .water-layout{display:flex;gap:2.5rem;flex-wrap:wrap;align-items:flex-start;}
+  .bottle{
+    width:96px;height:210px;border:3px solid var(--ink);border-radius:6px 6px 22px 22px;
+    position:relative;overflow:hidden;background:var(--paper-dim);flex-shrink:0;
+  }
+  .bottle::before{
+    content:"";position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+    width:34px;height:14px;border:3px solid var(--ink);border-bottom:none;
+    border-radius:4px 4px 0 0;background:var(--paper-dim);
+  }
+  .bottle-fill{position:absolute;bottom:0;left:0;width:100%;background:var(--accent-agua);transition:height .45s ease;}
+  .water-side{flex:1;min-width:240px;}
+  .water-amount{font-family:'Space Grotesk',sans-serif;font-size:1.5rem;margin-bottom:.2rem;}
+  .water-amount span{color:var(--ink-soft);font-size:1rem;font-weight:500;}
+  .meta-row{display:flex;align-items:center;gap:.6rem;margin:.9rem 0 1.2rem;}
+  .meta-row input{
+    width:90px;border:none;border-bottom:1px solid var(--grid-line);background:transparent;
+    padding:.3rem .1rem;font-size:.92rem;
+  }
+  .meta-row button{
+    all:unset;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--accent-agua);
+    border:1px solid var(--accent-agua);padding:.35rem .8rem;border-radius:7px;
+  }
+  .quick-add{display:flex;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap;}
+  .quick-add button{
+    all:unset;cursor:pointer;background:var(--accent-agua);color:#fff;font-weight:600;
+    font-size:.85rem;padding:.5rem 1rem;border-radius:8px;
+  }
+  .custom-add{display:flex;gap:.5rem;margin-bottom:1.2rem;}
+  .custom-add input{
+    width:90px;border:1px solid var(--grid-line);border-radius:6px;padding:.4rem .6rem;font-size:.85rem;
+  }
+  .custom-add button{
+    all:unset;cursor:pointer;background:var(--ink);color:#fff;font-size:.82rem;font-weight:600;
+    padding:.4rem .9rem;border-radius:6px;
+  }
+  .sim-btn{
+    all:unset;cursor:pointer;font-size:.85rem;font-weight:600;color:var(--ink);
+    border:1px solid var(--ink);padding:.5rem 1rem;border-radius:8px;margin-bottom:1rem;
+  }
+  .water-log{font-size:.8rem;color:var(--ink-soft);max-height:130px;overflow:auto;}
+  .water-log div{font-family:'JetBrains Mono',monospace;padding:.15rem 0;}
+
+  /* toasts */
+  #toasts{position:fixed;bottom:1.2rem;right:1.2rem;display:flex;flex-direction:column;gap:.5rem;z-index:50;}
+  .toast{
+    background:var(--ink);color:var(--paper);padding:.65rem 1rem;border-radius:8px;
+    font-size:.85rem;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:300px;
+    animation:rise .18s ease;
+  }
+  .toast.success{background:var(--success);}
+  .toast.warn{background:#9a6b1c;}
+  .toast.error{background:var(--alert);}
+  @keyframes rise{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ===== RESPONSIVO ===== */
+
+  /* --- Tablet: 481px – 900px --- */
+  @media (max-width:900px){
+    .sidenav{width:172px;}
+    .nav-btn{font-size:.84rem;padding:.65rem .85rem;}
+    .main-panel{padding:1.2rem 1.4rem;}
+    .item-form{grid-template-columns:1fr 1fr;}
+    .item-form .field:first-child{grid-column:1 / -1;}
+    .add-btn{grid-column:1 / -1;width:100%;}
+    .form-msg2{grid-column:1 / -1;}
+    .topbar .left h1{font-size:1rem;}
+    .clock{display:none;}
+  }
+
+  /* --- Mobile: até 600px --- */
+  @media (max-width:600px){
+    /* layout vira coluna; nav fica embaixo */
+    .app-shell{flex-direction:column;}
+    .layout{flex-direction:column-reverse;}
+
+    /* sidenav vira barra inferior fixa */
+    .sidenav{
+      width:100%;flex-direction:row;overflow-x:auto;
+      padding:.3rem .4rem;gap:0;
+      position:fixed;bottom:0;left:0;right:0;z-index:20;
+      box-shadow:0 -2px 12px rgba(0,0,0,.35);
+    }
+    .nav-btn{
+      flex:1;flex-direction:column;align-items:center;justify-content:center;
+      border-left:none;border-top:3px solid transparent;
+      padding:.45rem .3rem;font-size:.62rem;gap:.25rem;min-width:56px;
+    }
+    .nav-btn.active{border-top-color:currentColor;background:rgba(255,255,255,.08);}
+    .badge{width:22px;height:22px;font-size:.65rem;}
+
+    /* topbar compacta */
+    .topbar{padding:.65rem 1rem;}
+    .topbar .left h1{font-size:.95rem;}
+    .topbar .greet{display:none;}
+    .clock{display:none;}
+    .btn-ghost{padding:.35rem .7rem;font-size:.75rem;}
+
+    /* main panel com espaço para a nav-bar de baixo */
+    .main-panel{
+      margin:.5rem .5rem 70px .5rem;
+      padding:1rem .85rem;
+      border-radius:10px;
+    }
+
+    /* cabeçalho da view */
+    .view-head{flex-wrap:wrap;gap:.5rem;margin-bottom:1rem;}
+    .view-head h2{font-size:1.1rem;}
+    .water-mini{margin-left:0;width:100%;}
+    .view-sub{font-size:.82rem;margin-left:0;}
+
+    /* dias */
+    .day-tabs{gap:.3rem;}
+    .day-tabs button{padding:.35rem .6rem;font-size:.76rem;}
+
+    /* formulário: tudo em coluna */
+    .item-form{
+      grid-template-columns:1fr;
+      padding:.85rem;gap:.7rem;
+    }
+    .item-form .field:first-child{grid-column:1;}
+    .add-btn{grid-column:1;width:100%;padding:.65rem;}
+
+    /* lista de itens */
+    .item-row{flex-wrap:wrap;gap:.5rem;padding:.6rem .75rem;}
+    .item-row .tag{font-size:.68rem;}
+    .item-row .title{font-size:.86rem;width:100%;}
+    .item-row .conflict-flag{font-size:.72rem;}
+    .item-row .del{margin-left:auto;}
+
+    /* timeline */
+    .hour-labels{width:42px;}
+    .hour-labels div{font-size:.62rem;}
+    .timeline-wrap{overflow-x:hidden;}
+
+    /* água */
+    .water-layout{flex-direction:column;align-items:center;gap:1.5rem;}
+    .water-side{min-width:0;width:100%;}
+    .water-amount{font-size:1.25rem;}
+    .meta-row{flex-wrap:wrap;}
+    .quick-add{gap:.45rem;}
+    .quick-add button{font-size:.78rem;padding:.45rem .8rem;}
+    .custom-add input{width:80px;}
+    .sim-btn{font-size:.8rem;padding:.45rem .85rem;}
+
+    /* toasts menores */
+    #toasts{bottom:.7rem;right:.7rem;left:.7rem;}
+    .toast{max-width:100%;}
+
+    /* auth */
+    .auth-card{padding:1.8rem 1.35rem 1.4rem;}
+    .brand h1{font-size:1.45rem;}
+  }
+
+  /* --- Mobile muito pequeno: até 360px --- */
+  @media (max-width:360px){
+    .nav-btn{font-size:.56rem;min-width:48px;}
+    .day-tabs button{padding:.3rem .5rem;font-size:.7rem;}
+    .main-panel{padding:.85rem .65rem;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+  :focus-visible{outline:2px solid var(--accent-agenda);outline-offset:2px;}
+</style>
+</head>
+<body>
+
+<!-- ===================== AUTH SCREEN ===================== -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="tape"></div>
+    <div class="brand"><h1>Routify</h1></div>
+    <p class="tagline">Seu dia, sem conflitos de horário.</p>
+
+    <div class="auth-tabs">
+      <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Entrar</button>
+      <button id="tabRegister" onclick="switchAuthTab('register')">Criar conta</button>
+    </div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="loginUser">Usuário</label>
+        <input id="loginUser" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">Senha</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn-primary" type="submit">Entrar →</button>
+      <div id="loginMsg" class="form-msg"></div>
+      <p class="hint">Use <strong>demo / 1234</strong> para testar, ou crie uma conta.</p>
+    </form>
+
+    <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+      <div class="field">
+        <label for="regUser">Escolha um usuário</label>
+        <input id="regUser" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="regPass">Escolha uma senha</label>
+        <input id="regPass" type="password" autocomplete="new-password" required>
+      </div>
+      <button class="btn-primary" type="submit">Criar conta →</button>
+      <div id="registerMsg" class="form-msg"></div>
+    </form>
+
+
+  </div>
+</div>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="app-shell" class="app-shell hidden">
+  <div class="topbar">
+    <div class="left">
+      <h1>Routify</h1>
+      <span class="greet">Olá, <strong id="greetName"></strong></span>
+    </div>
+    <div class="right">
+      <span class="clock mono" id="clock"></span>
+      <button class="btn-ghost" onclick="logout()">Sair</button>
+    </div>
+  </div>
+  <div class="stripe"></div>
+
+  <div class="layout">
+    <nav class="sidenav">
+      <button class="nav-btn" data-tab="resumo" onclick="showTab('resumo')">
+        <span class="badge" style="background:var(--accent-resumo)">R</span> Resumo
+      </button>
+      <button class="nav-btn" data-tab="estudo" onclick="showTab('estudo')">
+        <span class="badge" style="background:var(--accent-estudo)">E</span> Cronograma
+      </button>
+      <button class="nav-btn" data-tab="agenda" onclick="showTab('agenda')">
+        <span class="badge" style="background:var(--accent-agenda)">A</span> Agenda
+      </button>
+      <button class="nav-btn" data-tab="treino" onclick="showTab('treino')">
+        <span class="badge" style="background:var(--accent-treino)">T</span> Rotina
+      </button>
+      <button class="nav-btn" data-tab="agua" onclick="showTab('agua')">
+        <span class="badge" style="background:var(--accent-agua)">Á</span> Água
+      </button>
+
+
+    </nav>
+
+    <main class="main-panel">
+
+      <!-- RESUMO -->
+      <section id="view-resumo" class="view">
+        <div class="view-head">
+          <span class="badge" style="background:var(--accent-resumo)">R</span>
+          <h2>Resumo do dia</h2>
+          <div class="water-mini">💧 <span id="resumoWaterMini">0 / 2000 ml</span></div>
+        </div>
+        <div class="day-tabs" id="dayTabs"></div>
+        <div id="conflictBanner"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--accent-estudo)"></i>Estudo</span>
+          <span><i class="dot" style="background:var(--accent-agenda)"></i>Agenda</span>
+          <span><i class="dot" style="background:var(--accent-treino)"></i>Rotina</span>
+        </div>
+        <div class="timeline-wrap">
+          <div class="hour-labels" id="hourLabels"></div>
+          <div class="timeline-track" id="timelineTrack"></div>
+        </div>
+      </section>
+
+      <!-- CRONOGRAMA DE ESTUDOS -->
+      <section id="view-estudo" class="view hidden">
+        <div class="view-head">
+          <span class="badge" style="background:var(--accent-estudo)">E</span>
+          <h2>Cronograma de estudos</h2>
+        </div>
+        <p class="view-sub">Crie um cronograma com base no seu interesse. Se conflitar com outra atividade, você recebe um aviso — mas a entrada é adicionada mesmo assim.</p>
+        <form class="item-form" onsubmit="handleAddEstudo(event)">
+          <div class="field"><label>Matéria / tema</label><input id="estTitulo" required></div>
+          <div class="field"><label>Dia</label><select id="estDia"></select></div>
+          <div class="field"><label>Início</label><input id="estInicio" type="time" required></div>
+          <div class="field"><label>Fim</label><input id="estFim" type="time" required></div>
+          <button class="add-btn" style="background:var(--accent-estudo)" type="submit">Adicionar</button>
+          <div class="form-msg2" id="estMsg"></div>
+        </form>
+        <div class="item-list" id="estList"></div>
+      </section>
+
+      <!-- AGENDA -->
+      <section id="view-agenda" class="view hidden">
+        <div class="view-head">
+          <span class="badge" style="background:var(--accent-agenda)">A</span>
+          <h2>Agenda</h2>
+        </div>
+        <p class="view-sub">Agende eventos, reuniões e outros compromissos. Se o horário já estiver ocupado, o agendamento falha.</p>
+        <form class="item-form" onsubmit="handleAddAgenda(event)">
+          <div class="field"><label>Compromisso</label><input id="agTitulo" required></div>
+          <div class="field"><label>Dia</label><select id="agDia"></select></div>
+          <div class="field"><label>Início</label><input id="agInicio" type="time" required></div>
+          <div class="field"><label>Fim</label><input id="agFim" type="time" required></div>
+          <button class="add-btn" style="background:var(--accent-agenda)" type="submit">Agendar</button>
+          <div class="form-msg2" id="agMsg"></div>
+        </form>
+        <div class="item-list" id="agList"></div>
+      </section>
+
+      <!-- ROTINA DE EXERCÍCIOS -->
+      <section id="view-treino" class="view hidden">
+        <div class="view-head">
+          <span class="badge" style="background:var(--accent-treino)">T</span>
+          <h2>Rotina de exercícios</h2>
+        </div>
+        <p class="view-sub">Organize sua rotina de exercícios. Se o horário escolhido já estiver ocupado, a rotina não é confirmada.</p>
+        <form class="item-form" onsubmit="handleAddTreino(event)">
+          <div class="field"><label>Exercício</label><input id="trTitulo" required></div>
+          <div class="field"><label>Dia</label><select id="trDia"></select></div>
+          <div class="field"><label>Início</label><input id="trInicio" type="time" required></div>
+          <div class="field"><label>Fim</label><input id="trFim" type="time" required></div>
+          <button class="add-btn" style="background:var(--accent-treino)" type="submit">Confirmar</button>
+          <div class="form-msg2" id="trMsg"></div>
+        </form>
+        <div class="item-list" id="trList"></div>
+      </section>
+
+      <!-- FREQUÊNCIA LÍQUIDA -->
+      <section id="view-agua" class="view hidden">
+        <div class="view-head">
+          <span class="badge" style="background:var(--accent-agua)">Á</span>
+          <h2>Frequência líquida</h2>
+        </div>
+        <p class="view-sub">Defina sua meta diária de consumo de água e registre o quanto você bebeu.</p>
+        <div id="waterBanner"></div>
+        <div class="water-layout">
+          <div class="bottle"><div class="bottle-fill" id="bottleFill"></div></div>
+          <div class="water-side">
+            <div class="water-amount"><span id="waterAtual">0</span> <span>/ <span id="waterMeta">2000</span> ml hoje</span></div>
+            <div class="meta-row">
+              <label for="metaInput" class="mono" style="font-size:.8rem;color:var(--ink-soft)">Meta diária (ml)</label>
+              <input id="metaInput" type="number" min="200" step="50" value="2000">
+              <button onclick="handleSetMeta()">Definir</button>
+            </div>
+            <div class="quick-add">
+              <button onclick="addWater(150)">+150 ml</button>
+              <button onclick="addWater(250)">+250 ml</button>
+              <button onclick="addWater(500)">+500 ml</button>
+            </div>
+            <div class="custom-add">
+              <input id="customWater" type="number" min="1" placeholder="ml">
+              <button onclick="addWaterCustom()">Adicionar</button>
+            </div>
+            <div style="display:flex;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap;">
+              <button class="sim-btn" style="margin-bottom:0" onclick="simularFimDoDia()">Simular fim do dia</button>
+              <button class="sim-btn" style="margin-bottom:0;color:var(--alert);border-color:var(--alert)" onclick="resetarAgua()">↺ Resetar nível</button>
+            </div>
+            <div class="water-log mono" id="waterLog"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ===================== ESTADO ===================== */
+const DIAS = [
+  {idx:1,label:'Seg'},{idx:2,label:'Ter'},{idx:3,label:'Qua'},{idx:4,label:'Qui'},
+  {idx:5,label:'Sex'},{idx:6,label:'Sáb'},{idx:0,label:'Dom'}
+];
+const HOUR_START = 6, HOUR_END = 23;
+
+let users = [{usuario:'demo', senha:'1234'}];
+let currentUser = null;
+let schedule = [];          // {id, modulo, titulo, dia, inicio, fim}
+let idCounter = 1;
+let water = {meta:2000, consumido:0, log:[]};
+let selectedDay = new Date().getDay();
+let activeTab = 'resumo';
+
+
+const ACCENTS = {estudo:'var(--accent-estudo)', agenda:'var(--accent-agenda)', treino:'var(--accent-treino)'};
+const ACCENT_HEX = {estudo:'#d8932f', agenda:'#3f968a', treino:'#d9613f'};
+const LABEL = {estudo:'Estudo', agenda:'Agenda', treino:'Rotina'};
+
+/* ===================== HELPERS ===================== */
+function $(s){return document.querySelector(s);}
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function nowHHMM(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function overlaps(aIni,aFim,bIni,bFim){ return aIni < bFim && bIni < aFim; }
+function minutesFromStart(t){
+  const [h,m] = t.split(':').map(Number);
+  return Math.min(Math.max(h*60+m - HOUR_START*60, 0), (HOUR_END-HOUR_START)*60);
+}
+function logSys(){}
+function toast(type, msg){
+  const wrap = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(), 3400);
+}
+function findConflicts(dia, inicio, fim, excludeId){
+  return schedule.filter(it => it.dia === dia && it.id !== excludeId && overlaps(inicio, fim, it.inicio, it.fim));
+}
+
+/* ===================== AUTENTICAÇÃO ===================== */
+function switchAuthTab(which){
+  const isLogin = which === 'login';
+  $('#tabLogin').classList.toggle('active', isLogin);
+  $('#tabRegister').classList.toggle('active', !isLogin);
+  $('#loginForm').classList.toggle('hidden', !isLogin);
+  $('#registerForm').classList.toggle('hidden', isLogin);
+  $('#loginMsg').textContent = '';
+  $('#registerMsg').textContent = '';
+}
+
+function handleLogin(ev){
+  ev.preventDefault();
+  const usuario = $('#loginUser').value.trim();
+  const senha = $('#loginPass').value;
+  logSys(`1.1 ProcuraUsuario("${usuario}")`);
+  const found = users.find(u => u.usuario === usuario);
+  const msgEl = $('#loginMsg');
+  if(!found){
+    logSys('1.3 UsuarioDesconhecido(return=new login)');
+    msgEl.className = 'form-msg error';
+    msgEl.textContent = 'Usuário não encontrado. Crie uma conta na aba "Criar conta".';
+    return;
+  }
+  if(found.senha !== senha){
+    msgEl.className = 'form-msg error';
+    msgEl.textContent = 'Senha incorreta.';
+    return;
+  }
+  logSys('1.2 UsuarioEncontrado(return=login)');
+  logSys('1.6 Validacao(id válido)');
+  currentUser = found;
+  enterApp();
+}
+
+function handleRegister(ev){
+  ev.preventDefault();
+  const usuario = $('#regUser').value.trim();
+  const senha = $('#regPass').value;
+  const msgEl = $('#registerMsg');
+  if(users.find(u => u.usuario === usuario)){
+    msgEl.className = 'form-msg error';
+    msgEl.textContent = 'Esse usuário já existe. Tente entrar.';
+    return;
+  }
+  logSys('1.4 CadastroDoUsuario()');
+  const u = {usuario, senha};
+  users.push(u);
+  currentUser = u;
+  enterApp();
+}
+
+function logout(){
+  currentUser = null;
+  $('#app-shell').classList.add('hidden');
+  $('#auth-screen').classList.remove('hidden');
+  $('#loginForm').reset();
+  $('#registerForm').reset();
+}
+
+function enterApp(){
+  logSys('1.5 SeleçãoAtividade()');
+  $('#auth-screen').classList.add('hidden');
+  $('#app-shell').classList.remove('hidden');
+  $('#greetName').textContent = currentUser.usuario;
+  buildDaySelects();
+  buildDayTabs();
+  showTab('resumo');
+  renderAll();
+  startClock();
+}
+
+/* ===================== NAVEGAÇÃO ===================== */
+function showTab(tab){
+  activeTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  ['resumo','estudo','agenda','treino','agua'].forEach(t => {
+    document.getElementById('view-'+t).classList.toggle('hidden', t !== tab);
+  });
+  if(tab === 'resumo') renderTimeline();
+}
+
+function buildDaySelects(){
+  ['estDia','agDia','trDia'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = DIAS.map(d => `<option value="${d.idx}">${d.label}</option>`).join('');
+    sel.value = String(new Date().getDay());
+  });
+}
+
+function buildDayTabs(){
+  const wrap = document.getElementById('dayTabs');
+  wrap.innerHTML = DIAS.map(d =>
+    `<button data-day="${d.idx}" onclick="selectDay(${d.idx})">${d.label}</button>`
+  ).join('');
+  refreshDayTabs();
+}
+function refreshDayTabs(){
+  document.querySelectorAll('#dayTabs button').forEach(b =>
+    b.classList.toggle('active', Number(b.dataset.day) === selectedDay));
+}
+function selectDay(idx){
+  selectedDay = idx;
+  refreshDayTabs();
+  renderTimeline();
+}
+
+/* ===================== CRONOGRAMA DE ESTUDOS ===================== */
+function handleAddEstudo(ev){
+  ev.preventDefault();
+  const titulo = $('#estTitulo').value.trim();
+  const dia = Number($('#estDia').value);
+  const inicio = $('#estInicio').value, fim = $('#estFim').value;
+  const msg = $('#estMsg');
+  if(inicio >= fim){ msg.className='form-msg2 error'; msg.textContent='O horário de início precisa ser antes do fim.'; return; }
+
+  logSys(`2.1 ConfereAgendamento(login=${currentUser.usuario})`);
+  const conflicts = findConflicts(dia, inicio, fim);
+  schedule.push({id: idCounter++, modulo:'estudo', titulo, dia, inicio, fim});
+
+  if(conflicts.length){
+    logSys('2.2 HorarioOcupado(cronograma=aviso)');
+    msg.className = 'form-msg2 warn';
+    msg.textContent = `Aviso: conflita com "${conflicts[0].titulo}". Adicionado mesmo assim.`;
+    toast('warn', 'Aviso: este horário conflita com outra atividade.');
+  } else {
+    logSys('2.3 ConfirmaCronograma()');
+    msg.className = 'form-msg2 success';
+    msg.textContent = 'Cronograma confirmado.';
+    toast('success', 'Cronograma confirmado.');
+  }
+  $('#estTitulo').value=''; $('#estInicio').value=''; $('#estFim').value='';
+  renderAll();
+}
+
+/* ===================== AGENDA ===================== */
+function handleAddAgenda(ev){
+  ev.preventDefault();
+  const titulo = $('#agTitulo').value.trim();
+  const dia = Number($('#agDia').value);
+  const inicio = $('#agInicio').value, fim = $('#agFim').value;
+  const msg = $('#agMsg');
+  if(inicio >= fim){ msg.className='form-msg2 error'; msg.textContent='O horário de início precisa ser antes do fim.'; return; }
+
+  logSys(`3.1 ConfereAgendamento(login=${currentUser.usuario})`);
+  const conflicts = findConflicts(dia, inicio, fim);
+  if(conflicts.length){
+    logSys('3.2 CasoHorarioOcupado(agendamento=falha)');
+    msg.className = 'form-msg2 error';
+    msg.textContent = `Horário ocupado por "${conflicts[0].titulo}". Agendamento não realizado.`;
+    toast('error', 'Horário ocupado. Agendamento não realizado.');
+    return;
+  }
+  schedule.push({id: idCounter++, modulo:'agenda', titulo, dia, inicio, fim});
+  logSys('3.3 confirmaAgenda()');
+  msg.className = 'form-msg2 success';
+  msg.textContent = 'Agendamento confirmado.';
+  toast('success', 'Agendamento confirmado.');
+  $('#agTitulo').value=''; $('#agInicio').value=''; $('#agFim').value='';
+  renderAll();
+}
+
+/* ===================== ROTINA DE EXERCÍCIOS ===================== */
+function handleAddTreino(ev){
+  ev.preventDefault();
+  const titulo = $('#trTitulo').value.trim();
+  const dia = Number($('#trDia').value);
+  const inicio = $('#trInicio').value, fim = $('#trFim').value;
+  const msg = $('#trMsg');
+  if(inicio >= fim){ msg.className='form-msg2 error'; msg.textContent='O horário de início precisa ser antes do fim.'; return; }
+
+  logSys(`4.1 ConfereAgendamento(login=${currentUser.usuario})`);
+  const conflicts = findConflicts(dia, inicio, fim);
+  if(conflicts.length){
+    logSys('4.2 HorarioOcupado(organizar=falha)');
+    msg.className = 'form-msg2 error';
+    msg.textContent = `Horário ocupado por "${conflicts[0].titulo}". Rotina não confirmada.`;
+    toast('error', 'Horário ocupado. Rotina não confirmada.');
+    return;
+  }
+  schedule.push({id: idCounter++, modulo:'treino', titulo, dia, inicio, fim});
+  logSys('4.3 ConfirmaRotina()');
+  msg.className = 'form-msg2 success';
+  msg.textContent = 'Rotina confirmada.';
+  toast('success', 'Rotina confirmada.');
+  $('#trTitulo').value=''; $('#trInicio').value=''; $('#trFim').value='';
+  renderAll();
+}
+
+function deleteItem(id){
+  schedule = schedule.filter(i => i.id !== id);
+  renderAll();
+}
+
+/* ===================== FREQUÊNCIA LÍQUIDA (ÁGUA) ===================== */
+function addWater(ml){
+  water.consumido += ml;
+  water.log.unshift({hora: nowHHMM(), ml});
+  logSys(`5*:MonitorarQtdAgua(+${ml}ml)`);
+  toast('success', `+${ml} ml registrados.`);
+  renderWater();
+}
+function addWaterCustom(){
+  const v = Number($('#customWater').value);
+  if(!v || v <= 0) return;
+  addWater(v);
+  $('#customWater').value = '';
+}
+function handleSetMeta(){
+  const v = Number($('#metaInput').value);
+  if(!v || v <= 0) return;
+  water.meta = v;
+  renderWater();
+  toast('success', 'Meta diária atualizada.');
+}
+function resetarAgua(){
+  water.consumido = 0;
+  water.log = [];
+  $('#waterBanner').innerHTML = '<div class="banner warn">Nível de água resetado para 0 ml.</div>';
+  logSys('5*:ResetarQtdAgua()');
+  toast('warn', 'Nível de água resetado.');
+  renderWater();
+}
+function simularFimDoDia(){
+  const banner = $('#waterBanner');
+  if(water.consumido >= water.meta){
+    logSys('5.1 ConfirmaFrequencia()');
+    banner.innerHTML = `<div class="banner success">Meta batida! Você bebeu ${water.consumido} ml hoje.</div>`;
+  } else {
+    const falta = water.meta - water.consumido;
+    banner.innerHTML = `<div class="banner alert">Aviso: a meta do dia não foi atingida. Faltam ${falta} ml.</div>`;
+  }
+}
+
+/* ===================== RENDER ===================== */
+function renderAll(){
+  renderEstList();
+  renderAgList();
+  renderTrList();
+  renderWater();
+  renderTimeline();
+}
+
+function renderListGeneric(containerId, modulo){
+  const container = document.getElementById(containerId);
+  const items = schedule.filter(i => i.modulo === modulo).sort((a,b) => a.dia - b.dia || a.inicio.localeCompare(b.inicio));
+  if(items.length === 0){
+    container.innerHTML = `<p class="empty-state">Nenhum item ainda. Adicione o primeiro acima.</p>`;
+    return;
+  }
+  container.innerHTML = items.map(it => {
+    const dayLabel = DIAS.find(d => d.idx === it.dia).label;
+    const hasConflict = schedule.some(o => o.id !== it.id && o.dia === it.dia && overlaps(it.inicio, it.fim, o.inicio, o.fim));
+    return `<div class="item-row">
+      <span class="tag" style="background:${ACCENT_HEX[modulo]}22;color:${ACCENT_HEX[modulo]}">${dayLabel} · ${it.inicio}–${it.fim}</span>
+      <span class="title">${escapeHtml(it.titulo)}</span>
+      ${hasConflict ? '<span class="conflict-flag">⚠ conflito de horário</span>' : ''}
+      <button class="del" title="Remover" onclick="deleteItem(${it.id})">×</button>
+    </div>`;
+  }).join('');
+}
+function renderEstList(){ renderListGeneric('estList', 'estudo'); }
+function renderAgList(){ renderListGeneric('agList', 'agenda'); }
+function renderTrList(){ renderListGeneric('trList', 'treino'); }
+
+function renderWater(){
+  $('#waterAtual').textContent = water.consumido;
+  $('#waterMeta').textContent = water.meta;
+  $('#metaInput').value = water.meta;
+  const pct = Math.min(100, Math.round((water.consumido / water.meta) * 100));
+  $('#bottleFill').style.height = pct + '%';
+  const logEl = $('#waterLog');
+  logEl.innerHTML = water.log.length
+    ? water.log.map(l => `<div>${l.hora} — +${l.ml} ml</div>`).join('')
+    : '<div>Nenhum registro ainda hoje.</div>';
+  const mini = document.getElementById('resumoWaterMini');
+  if(mini) mini.textContent = `${water.consumido} / ${water.meta} ml`;
+}
+
+function renderTimeline(){
+  const track = document.getElementById('timelineTrack');
+  const labels = document.getElementById('hourLabels');
+  const totalMin = (HOUR_END - HOUR_START) * 60;
+
+  labels.innerHTML = '';
+  for(let h = HOUR_START; h <= HOUR_END; h++){
+    const top = ((h - HOUR_START) * 60 / totalMin) * 100;
+    labels.innerHTML += `<div style="top:${top}%">${String(h).padStart(2,'0')}:00</div>`;
+  }
+
+  let html = '';
+  for(let h = HOUR_START; h <= HOUR_END; h++){
+    const top = ((h - HOUR_START) * 60 / totalMin) * 100;
+    html += `<div class="hour-line" style="top:${top}%"></div>`;
+  }
+
+  const dayItems = schedule.filter(i => i.dia === selectedDay).sort((a,b) => a.inicio.localeCompare(b.inicio));
+
+  if(dayItems.length === 0){
+    html += `<div class="empty-day">Nenhum compromisso neste dia. Adicione um nas seções ao lado.</div>`;
+  } else {
+    // alocação de colunas (algoritmo guloso de coloração de intervalos)
+    let columns = [];
+    const placed = dayItems.map(it => {
+      let col = columns.findIndex(end => end <= it.inicio);
+      if(col === -1){ col = columns.length; columns.push(it.fim); }
+      else { columns[col] = it.fim; }
+      return {...it, col};
+    });
+    const maxCol = Math.max(columns.length, 1);
+    placed.forEach(it => {
+      const top = (minutesFromStart(it.inicio) / totalMin) * 100;
+      let height = ((minutesFromStart(it.fim) - minutesFromStart(it.inicio)) / totalMin) * 100;
+      if(height < 3) height = 3;
+      const width = (100 / maxCol) - 1;
+      const left = it.col * (100 / maxCol);
+      const conflict = dayItems.some(o => o.id !== it.id && overlaps(it.inicio, it.fim, o.inicio, o.fim));
+      html += `<div class="tl-block ${conflict ? 'conflict' : ''}" style="top:${top}%;height:${height}%;left:${left}%;width:${width}%;background:${ACCENT_HEX[it.modulo]}">
+        ${conflict ? '⚠ ' : ''}${escapeHtml(it.titulo)}<small>${LABEL[it.modulo]} · ${it.inicio}–${it.fim}</small>
+      </div>`;
+    });
+  }
+
+  if(selectedDay === new Date().getDay()){
+    const top = (minutesFromStart(nowHHMM()) / totalMin) * 100;
+    if(top > 0 && top < 100){
+      html += `<div class="now-line" style="top:${top}%"></div>`;
+    }
+  }
+
+  track.innerHTML = html;
+
+  // banner de conflitos
+  const conflictCount = dayItems.filter(it =>
+    dayItems.some(o => o.id !== it.id && overlaps(it.inicio, it.fim, o.inicio, o.fim))
+  ).length;
+  const banner = document.getElementById('conflictBanner');
+  banner.innerHTML = conflictCount > 0
+    ? `<div class="banner alert">⚠ Você tem ${conflictCount} item(ns) com horário sobreposto neste dia.</div>`
+    : '';
+}
+
+/* ===================== RELÓGIO ===================== */
+function startClock(){
+  function tick(){
+    const d = new Date();
+    $('#clock').textContent = d.toLocaleTimeString('pt-BR');
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>
